@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { BookPlus, ChevronDown, RotateCcw, ShieldCheck, Sparkles, Stethoscope } from 'lucide-react'
+import { BookPlus, Check, ChevronDown, Copy, RotateCcw, SendHorizontal, ShieldCheck, Sparkles, Stethoscope } from 'lucide-react'
 import { ApiError, apiRequest } from '../lib/api'
 import { useAuth } from '../auth/useAuth'
 import { roleFromToken, type UserRole } from '../auth/role'
@@ -9,6 +9,7 @@ import {
   type AgendaAsistente,
   type ReservaChatbotResponse,
 } from '../components/chatbot/ChatbotAgendaCard'
+import { ChatMarkdown, cleanCitationSnippet } from '../components/chatbot/ChatMarkdown'
 
 type Citation = { id: string; documento: string; version: string; fragmento: string }
 type ChatResponse = {
@@ -290,14 +291,42 @@ export function ChatbotPage({ compact = false }: { compact?: boolean } = {}) {
   const [messages, setMessages] = useState<Message[]>([])
   const [question, setQuestion] = useState('')
   const [loading, setLoading] = useState(false)
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null)
   const conversationRef = useRef<HTMLElement | null>(null)
+  const composerRef = useRef<HTMLTextAreaElement | null>(null)
   const isStaff = resolvedRole !== 'PACIENTE'
 
   useEffect(() => {
     if (conversationRef.current) {
       conversationRef.current.scrollTop = conversationRef.current.scrollHeight
     }
-  }, [messages])
+  }, [messages, loading])
+
+  useEffect(() => {
+    const textarea = composerRef.current
+    if (!textarea) return
+    textarea.style.height = 'auto'
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 128)}px`
+  }, [question])
+
+  async function handleCopyMessage(messageId: string, text: string) {
+    try {
+      await navigator.clipboard?.writeText(text)
+      setCopiedMessageId(messageId)
+      window.setTimeout(() => {
+        setCopiedMessageId(current => (current === messageId ? null : current))
+      }, 1800)
+    } catch {
+      // Clipboard API unavailable in restricted contexts
+    }
+  }
+
+  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      void sendQuestion(question)
+    }
+  }
 
   function handleAgendaBooked(reserva: ReservaChatbotResponse) {
     notifyTurnoBooked()
@@ -892,14 +921,25 @@ export function ChatbotPage({ compact = false }: { compact?: boolean } = {}) {
   const roleSuggestions = SUGGESTIONS_BY_ROLE[resolvedRole]
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+    <div className={`mx-auto flex w-full max-w-4xl flex-col ${compact ? 'gap-2.5' : 'gap-4'}`}>
       {!compact && (
-        <header className="space-y-1 rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-xl sm:px-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">{headerConfig.eyebrow}</p>
-          <h1 className="text-xl font-bold text-slate-950 sm:text-2xl">{headerConfig.title}</h1>
-          <p className="max-w-3xl text-xs leading-5 text-slate-600 sm:text-sm">
-            {headerConfig.subtitle}
-          </p>
+        <header className="flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-white/85 px-5 py-4 shadow-sm backdrop-blur-xl sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-xs">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">{headerConfig.eyebrow}</p>
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{headerConfig.title}</h1>
+            <p className="max-w-3xl text-[14px] leading-relaxed text-slate-600">
+              {headerConfig.subtitle}
+            </p>
+          </div>
+          <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-xs font-semibold text-emerald-800">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            Asistente activo
+          </span>
         </header>
       )}
 
@@ -907,36 +947,45 @@ export function ChatbotPage({ compact = false }: { compact?: boolean } = {}) {
         ref={conversationRef}
         aria-label="Conversación"
         aria-live="polite"
-        className="max-h-[340px] min-h-[200px] space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white/80 p-3.5 shadow-sm backdrop-blur-xl sm:max-h-[380px] sm:p-4"
+        className={
+          compact
+            ? 'max-h-[360px] min-h-[220px] space-y-3.5 overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/85 p-3.5 shadow-xs backdrop-blur-xl sm:max-h-[400px]'
+            : 'max-h-[380px] min-h-[260px] space-y-4 overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/85 p-4 shadow-sm backdrop-blur-xl sm:max-h-[400px] sm:space-y-5 sm:p-6'
+        }
       >
         {messages.length > 0 && (
-          <div className="flex items-center justify-between border-b border-blue-100/80 pb-2">
+          <div className="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
             <button
               type="button"
               onClick={() => setMessages([])}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/90 px-2.5 py-1 text-xs font-bold text-blue-900 transition hover:bg-blue-100"
+              className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/90 bg-blue-50/90 px-3 py-1 text-xs font-semibold text-blue-900 transition hover:border-blue-300 hover:bg-blue-100"
               title="Volver a las opciones iniciales"
             >
-              <RotateCcw size={12} className="text-blue-700" />
+              <RotateCcw size={12} className="text-blue-700" aria-hidden="true" />
               <span>Volver atrás / Ver opciones</span>
             </button>
-            <span className="text-[11px] font-semibold text-slate-500">
+            <span className="rounded-full bg-slate-100/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
               {messages.length} mensaje{messages.length === 1 ? '' : 's'}
             </span>
           </div>
         )}
 
         {messages.length === 0 && (
-          <div className="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/80 p-3 text-xs text-blue-950 sm:text-sm">
-            <p className="leading-5">{headerConfig.emptyPrompt}</p>
-            <div className="flex flex-wrap gap-1.5">
+          <div className={`space-y-3.5 rounded-2xl border border-blue-100/90 bg-blue-50/70 ${compact ? 'p-3.5' : 'p-5'}`}>
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-xs">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <p className="text-[14.5px] leading-[1.65] text-slate-800">{headerConfig.emptyPrompt}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
               {roleSuggestions.map(item => (
                 <button
                   key={item}
                   type="button"
                   disabled={loading}
                   onClick={() => void sendQuestion(item)}
-                  className="rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-left text-xs font-semibold text-blue-900 transition hover:border-blue-400 hover:bg-blue-100/70 disabled:opacity-50"
+                  className="rounded-full border border-blue-200/90 bg-white/95 px-3.5 py-1.5 text-left text-xs font-medium text-slate-800 shadow-2xs transition duration-150 hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50/80 hover:text-blue-950 hover:shadow-xs disabled:opacity-50"
                 >
                   {item}
                 </button>
@@ -944,10 +993,57 @@ export function ChatbotPage({ compact = false }: { compact?: boolean } = {}) {
             </div>
           </div>
         )}
+
         {messages.map(message => (
-          <article key={message.id} className={'max-w-2xl rounded-2xl border p-3.5 ' + (message.role === 'user' ? 'ml-auto border-blue-600 bg-blue-700 text-white' : 'border-blue-100 bg-blue-50/90 text-slate-900')}>
-            <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
-            {message.noEvidence && <p className="mt-2.5 text-xs font-semibold text-amber-800">Sin evidencia suficiente en las fuentes.</p>}
+          <article
+            key={message.id}
+            className={
+              message.role === 'user'
+                ? 'ml-auto max-w-[85%] rounded-2xl rounded-br-md border border-blue-600 bg-blue-700 px-4 py-3 text-white shadow-xs sm:max-w-[75%]'
+                : 'max-w-[96%] rounded-2xl rounded-tl-md border border-blue-100/90 bg-blue-50/90 px-4 py-3.5 text-slate-900 shadow-xs sm:max-w-3xl sm:px-5 sm:py-4'
+            }
+          >
+            {message.role === 'user' ? (
+              <p className="whitespace-pre-wrap text-[15px] leading-[1.6]">{message.text}</p>
+            ) : (
+              <>
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-2xs">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-semibold tracking-tight text-slate-700">Asistente NovaDent</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyMessage(message.id, message.text)}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:bg-white/80 hover:text-slate-800"
+                    title="Copiar respuesta"
+                  >
+                    {copiedMessageId === message.id ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                        <span className="text-emerald-700">Copiado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Copiar</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <ChatMarkdown content={message.text} compact={compact} />
+              </>
+            )}
+
+            {message.noEvidence && (
+              <p className="mt-3 inline-flex items-center rounded-lg border border-amber-200 bg-amber-50/90 px-2.5 py-1 text-xs font-semibold text-amber-900">
+                Sin evidencia suficiente en las fuentes.
+              </p>
+            )}
+
             {message.agenda && session && (
               <ChatbotAgendaCard
                 agenda={message.agenda}
@@ -956,36 +1052,44 @@ export function ChatbotPage({ compact = false }: { compact?: boolean } = {}) {
                 onBooked={handleAgendaBooked}
               />
             )}
+
             {message.role === 'assistant' && (
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-blue-200/50 pt-2.5">
                 {!!message.actions?.length && message.actions.map(action => (
-                  <Link key={action.to} to={action.to} className="inline-flex min-h-8 items-center rounded-lg border border-blue-300 bg-white/90 px-3 py-1.5 text-xs font-semibold text-blue-900 hover:bg-blue-50">
+                  <Link
+                    key={action.to}
+                    to={action.to}
+                    className="inline-flex min-h-8 items-center rounded-full border border-blue-200/90 bg-white/95 px-3 py-1 text-xs font-semibold text-blue-900 shadow-2xs transition hover:border-blue-400 hover:bg-blue-50"
+                  >
                     {action.label}
                   </Link>
                 ))}
                 <button
                   type="button"
                   onClick={() => setMessages([])}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-blue-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-blue-900 hover:bg-blue-50 transition"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900"
                 >
-                  <RotateCcw size={12} className="text-blue-600" />
+                  <RotateCcw size={12} className="text-blue-600" aria-hidden="true" />
                   <span>Ver opciones nuevamente</span>
                 </button>
               </div>
             )}
+
             {!!message.citations?.length && (
-              <details className="mt-3 border-t border-blue-200/60 pt-2 text-xs text-slate-700">
-                <summary className="inline-flex cursor-pointer select-none items-center gap-1.5 font-semibold text-blue-700 hover:text-blue-900">
-                  <ShieldCheck size={14} className="text-blue-600" />
+              <details className="mt-3 border-t border-blue-200/60 pt-2.5 text-xs text-slate-700">
+                <summary className="inline-flex cursor-pointer select-none items-center gap-1.5 font-semibold text-blue-700 transition hover:text-blue-900">
+                  <ShieldCheck size={14} className="text-blue-600" aria-hidden="true" />
                   <span>Fuentes oficiales consultadas ({message.citations.length})</span>
                 </summary>
-                <ul className="mt-2 space-y-2 rounded-xl border border-blue-100 bg-white/80 p-2.5 shadow-sm">
+                <ul className="mt-2 space-y-2 rounded-xl border border-blue-100/90 bg-white/85 p-3 shadow-2xs">
                   {message.citations.map((citation, index) => (
-                    <li key={citation.id || String(index)} className="border-b border-blue-50 pb-1.5 last:border-none last:pb-0">
+                    <li key={citation.id || String(index)} className="border-b border-slate-100 pb-2 last:border-none last:pb-0">
                       <span className="font-semibold text-slate-800">{citation.documento} · versión {citation.version}</span>
                       <details className="mt-1 text-slate-600">
-                        <summary className="cursor-pointer text-[0.75rem] text-blue-600 hover:underline">Ver fragmento citado</summary>
-                        <p className="mt-1 rounded-md border border-slate-100 bg-white p-2 leading-relaxed text-slate-700">{citation.fragmento}</p>
+                        <summary className="cursor-pointer text-[0.75rem] font-medium text-blue-600 hover:underline">Ver fragmento citado</summary>
+                        <p className="mt-1.5 whitespace-pre-line rounded-lg border border-slate-100 bg-slate-50/80 p-2.5 leading-relaxed text-slate-700">
+                          {cleanCitationSnippet(citation.fragmento)}
+                        </p>
                       </details>
                     </li>
                   ))}
@@ -994,17 +1098,53 @@ export function ChatbotPage({ compact = false }: { compact?: boolean } = {}) {
             )}
           </article>
         ))}
-        {loading && <p role="status" className="text-xs text-slate-500 sm:text-sm">Consultando agenda y preparando respuesta…</p>}
+
+        {loading && (
+          <div
+            role="status"
+            className="flex max-w-xs items-center gap-3 rounded-2xl rounded-tl-md border border-blue-100/90 bg-blue-50/90 px-4 py-3 text-slate-700 shadow-2xs"
+          >
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] font-medium text-slate-700">Pensando</span>
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:-0.24s]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:-0.12s]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-bounce" />
+              </span>
+            </div>
+          </div>
+        )}
       </section>
 
-      <form onSubmit={submit} className="flex gap-2">
+      <form
+        onSubmit={submit}
+        className="flex items-end gap-2 rounded-2xl border border-slate-300/90 bg-white/95 p-1.5 pl-3.5 shadow-sm transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20"
+      >
         <label className="sr-only" htmlFor="chat-question">Tu pregunta</label>
-        <input id="chat-question" maxLength={1000} value={question}
+        <textarea
+          id="chat-question"
+          ref={composerRef}
+          rows={1}
+          maxLength={1000}
+          value={question}
           onChange={event => setQuestion(event.target.value)}
-          placeholder="Preguntá por turnos disponibles, doctores o consultas…" disabled={loading}
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white/90 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100" />
-        <button type="submit" disabled={loading || !question.trim()}
-          className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">Enviar</button>
+          onKeyDown={handleComposerKeyDown}
+          placeholder="Escribí tu consulta sobre la clínica, turnos o cualquier tema…"
+          disabled={loading}
+          className="max-h-32 min-h-[40px] min-w-0 flex-1 resize-none border-0 bg-transparent py-2 text-[15px] leading-6 text-slate-900 placeholder:text-slate-400 outline-none disabled:opacity-60"
+        />
+        <button
+          type="submit"
+          aria-label="Enviar"
+          disabled={loading || !question.trim()}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-blue-700 px-4 text-[14px] font-semibold text-white shadow-xs transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <span>Enviar</span>
+          <SendHorizontal className="h-4 w-4" aria-hidden="true" />
+        </button>
       </form>
 
       {!compact && resolvedRole === 'ADMINISTRADOR' && (
@@ -1128,8 +1268,8 @@ export function ChatbotPage({ compact = false }: { compact?: boolean } = {}) {
                   <Sparkles className="h-3 w-3 text-amber-500" /> Stack Tecnológico:
                 </p>
                 <ul className="list-inside list-disc space-y-1 text-slate-600">
-                  <li><strong>Backend:</strong> Spring Boot 3.5.6 + Spring AI (VectorStore + OpenAI).</li>
-                  <li><strong>Fuentes controladas:</strong> solo documentos explícitamente aprobados e indexados.</li>
+                  <li><strong>Backend:</strong> Spring Boot 3.5.6 + Google Gemini / Spring AI (VectorStore + RAG).</li>
+                  <li><strong>Fuentes controladas:</strong> documentos aprobados e indexados como referencia para consultas de la clínica.</li>
                   <li><strong>Endpoints REST:</strong> <code>POST /api/chatbot/ask</code> y <code>POST /api/chatbot/knowledge</code>.</li>
                 </ul>
               </div>

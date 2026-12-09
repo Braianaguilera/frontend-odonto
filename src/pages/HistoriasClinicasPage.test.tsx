@@ -146,4 +146,37 @@ describe('HistoriasClinicasPage', () => {
     expect(await screen.findByText(/Evoluciones Clínicas · Ficha #1/i)).toBeInTheDocument()
     expect(await screen.findByText('Control inicial')).toBeInTheDocument()
   })
+
+  it('permite cambiar la vista haciendo clic en las tarjetas de resumen interactivas', async () => {
+    render(
+      <MemoryRouter>
+        <HistoriasClinicasPage />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByText('Carlos Gómez')).toBeInTheDocument()
+    // En vista 'activas' por defecto, María López no tiene ficha activa en el mock inicial
+    expect(screen.queryByText('María López')).not.toBeInTheDocument()
+
+    // Clic en "Pacientes Registrados"
+    const todosBtn = screen.getByRole('button', { name: /Pacientes Registrados/i })
+    fireEvent.click(todosBtn)
+
+    expect(await screen.findByText('Carlos Gómez')).toBeInTheDocument()
+    expect(await screen.findByText('María López')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Abrir Ficha Inicial/i })).toBeInTheDocument()
+
+    // Clic en "Sin Ficha Inicial"
+    const sinFichaBtn = screen.getByRole('button', { name: /Sin Ficha Inicial/i })
+    fireEvent.click(sinFichaBtn)
+
+    expect(await screen.findByText('María López')).toBeInTheDocument()
+    expect(screen.queryByText('Carlos Gómez')).not.toBeInTheDocument()
+
+    // Clic en "Abrir Ficha Inicial" abre el modal con María López preseleccionada
+    fireEvent.click(screen.getByRole('button', { name: /Abrir Ficha Inicial/i }))
+    expect(await screen.findByText('Nueva Ficha Odontológica')).toBeInTheDocument()
+    const select = screen.getByLabelText(/Paciente \*/i) as HTMLSelectElement
+    expect(select.value).toBe('2')
+  })
 })

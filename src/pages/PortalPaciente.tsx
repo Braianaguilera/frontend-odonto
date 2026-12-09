@@ -12,12 +12,14 @@ import {
   Home,
   Image as ImageIcon,
   LogOut,
+  Menu,
   MessageCircle,
   Moon,
   ShieldCheck,
   Stethoscope,
   Sun,
   UserRound,
+  X,
   XCircle,
 } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
@@ -271,6 +273,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
   const [notice, setNotice] = useState('')
   const [openedAt] = useState(() => Date.now())
   const [reloadKey, setReloadKey] = useState(0)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
 
   const [showBooking, setShowBooking] = useState(false)
@@ -611,44 +614,64 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
       style={{
         backgroundImage:
           theme === 'dark'
-            ? 'linear-gradient(125deg, rgba(3,16,32,.84), rgba(5,23,42,.78)), url("/images/novadent-consultorio.png")'
-            : 'linear-gradient(125deg, rgba(226,236,248,.48), rgba(214,230,246,.54)), url("/images/novadent-consultorio.png")',
+            ? 'linear-gradient(125deg, rgba(18, 18, 17, 0.90), rgba(21, 20, 19, 0.86)), url("/images/novadent-consultorio.png")'
+            : 'linear-gradient(125deg, rgba(231, 232, 225, 0.86), rgba(231, 232, 225, 0.78)), url("/images/novadent-consultorio.png")',
       }}
     >
-      <div className="mx-auto grid w-full max-w-[1800px] gap-4 px-3 py-3 sm:px-5 sm:py-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="flex flex-col rounded-2xl border border-slate-300 bg-white/90 p-4 shadow-xl shadow-blue-950/10 backdrop-blur-xl lg:sticky lg:top-5 lg:h-[calc(100vh-2.5rem)] lg:p-5">
-          <NovadentBrand compact />
+      <div className="mx-auto grid w-full max-w-[1680px] gap-4 px-3 py-3 sm:px-5 sm:py-5 lg:grid-cols-[276px_minmax(0,1fr)] lg:gap-5 lg:px-6">
+        <aside className="sidebar flex flex-col rounded-2xl border border-slate-200 p-4 backdrop-blur-xl lg:sticky lg:top-5 lg:h-[calc(100vh-2.5rem)] lg:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <NovadentBrand compact />
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(open => !open)}
+              aria-expanded={mobileNavOpen}
+              aria-label={mobileNavOpen ? 'Compactar menú del paciente' : 'Expandir menú del paciente'}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/85 px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition-colors hover:bg-slate-100 lg:hidden"
+            >
+              {mobileNavOpen ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
+              <span>{mobileNavOpen ? 'Compactar' : 'Menú'}</span>
+            </button>
+          </div>
           <nav
             aria-label="Navegación del paciente"
-            className="mt-5 flex flex-wrap gap-1 border-t border-blue-100 pt-4 lg:flex-col"
+            className={`mt-4 border-t border-slate-200 pt-3.5 lg:mt-5 lg:flex lg:flex-1 lg:flex-col lg:gap-0.5 lg:overflow-y-auto lg:pt-4 ${
+              mobileNavOpen
+                ? 'grid grid-cols-2 gap-1.5 sm:grid-cols-3'
+                : 'flex flex-nowrap gap-1.5 overflow-x-auto pb-1'
+            }`}
           >
             {PATIENT_LINKS.map(({ label, to, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
+                onClick={() => setMobileNavOpen(false)}
                 className={({ isActive }) =>
-                  `flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                  `sidebar-item flex min-h-10 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm transition-all ${
                     isActive
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-800 hover:bg-blue-50 hover:text-blue-800'
+                      ? 'active border-blue-700/80 bg-blue-600 font-bold text-white shadow-xs'
+                      : 'border-transparent font-medium text-slate-700 hover:border-slate-200/80 hover:bg-blue-50/70 hover:text-blue-800'
                   }`
                 }
               >
-                <Icon aria-hidden="true" size={17} /> {label}
+                <Icon aria-hidden="true" size={17} className="shrink-0" />
+                <span>{label}</span>
               </NavLink>
             ))}
           </nav>
-          <div className="mt-auto hidden border-t border-blue-100 pt-4 lg:block">
-            <div className="flex items-center gap-3 rounded-xl bg-blue-50/90 p-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+          <div className="mt-auto hidden border-t border-slate-200 pt-4 lg:block">
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white/80 p-3 shadow-2xs">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white shadow-xs">
                 {perfil?.nombre?.charAt(0).toUpperCase() || 'P'}
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-bold text-slate-900">
                   {perfil ? `${perfil.nombre} ${perfil.apellido}` : 'Mi cuenta'}
                 </span>
-                <span className="block text-xs font-semibold text-slate-700">Paciente</span>
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-blue-700">
+                  Paciente
+                </span>
               </span>
             </div>
           </div>
@@ -657,18 +680,18 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
         <div className="min-w-0">
           <header
             id="inicio"
-            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-300 bg-white/88 px-5 py-4 shadow-lg shadow-blue-950/5 backdrop-blur-xl sm:px-6"
+            className="app-topbar flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 px-5 py-4 backdrop-blur-xl sm:px-6"
           >
-            <div>
-              <p className="text-[0.72rem] font-bold uppercase tracking-[0.16em] text-blue-700">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-blue-700">
                 Portal del paciente
               </p>
               <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
                 {page.title}
               </h1>
-              <p className="mt-0.5 text-sm font-medium text-slate-700">{page.subtitle}</p>
+              <p className="mt-0.5 text-sm font-medium text-slate-600">{page.subtitle}</p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               {/* Botón de Tema: Modo oscuro (Naranja con Luna negra) / Modo claro (Celeste con Sol amarillo) */}
               <button
                 type="button"
@@ -679,23 +702,23 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                     ? { backgroundColor: '#38bdf8', color: '#082f49', borderColor: '#0284c7' }
                     : { backgroundColor: '#f97316', color: '#09090b', borderColor: '#c2410c' }
                 }
-                className={`flex min-h-10 items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-sm font-extrabold shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                className={`flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold shadow-xs transition-all hover:brightness-105 ${
                   theme === 'dark'
-                    ? 'border-sky-500 bg-sky-300 text-slate-950 hover:bg-sky-200 focus-visible:outline-sky-400'
-                    : 'border-orange-700 bg-orange-500 text-slate-950 hover:bg-orange-600 focus-visible:outline-orange-600'
+                    ? 'border-sky-500 bg-sky-300 text-slate-950 hover:bg-sky-200'
+                    : 'border-orange-700 bg-orange-500 text-slate-950 hover:bg-orange-600'
                 }`}
               >
                 {theme === 'dark' ? (
                   <Sun
                     aria-hidden="true"
-                    size={18}
+                    size={16}
                     className="text-yellow-300 fill-yellow-400 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
                     style={{ color: '#fde047', fill: '#facc15' }}
                   />
                 ) : (
                   <Moon
                     aria-hidden="true"
-                    size={18}
+                    size={16}
                     className="text-black fill-black"
                     style={{ color: '#000000', fill: '#000000' }}
                   />
@@ -708,15 +731,15 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                 type="button"
                 onClick={onLogout}
                 style={{ backgroundColor: '#dc2626', color: '#ffffff', borderColor: '#b91c1c' }}
-                className="flex min-h-10 items-center gap-2 rounded-xl border border-red-700 bg-red-600 px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                className="flex min-h-10 items-center gap-2 rounded-xl border border-red-700 bg-red-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-red-700"
               >
-                <LogOut size={16} className="text-white" /> Cerrar sesión
+                <LogOut size={15} className="text-white" /> Cerrar sesión
               </button>
             </div>
           </header>
 
           <div className="space-y-4 py-4">
-            <p className="rounded-xl border border-blue-200/90 bg-blue-50/95 px-4 py-2.5 text-sm font-medium text-blue-950 shadow-sm">
+            <p className="rounded-xl border border-blue-200/80 bg-blue-50/90 px-4 py-3 text-sm font-medium text-blue-950 shadow-2xs">
               Este portal registra lo que vos observás. No determina enfermedades ni reemplaza la consulta. La evaluación corresponde al odontólogo.
             </p>
             {error && (
@@ -835,16 +858,16 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                             </Link>
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 lg:min-w-72">
-                          <div className="rounded-xl border border-orange-300 bg-orange-50/90 p-3">
+                        <div className="grid grid-cols-2 gap-3 lg:min-w-72">
+                          <div className="rounded-xl border border-l-4 border-orange-200 border-l-orange-500 bg-orange-50/90 p-3.5">
                             <span className="block text-xs font-bold text-slate-700">Reportes pendientes</span>
-                            <span className="mt-1 block text-2xl font-extrabold text-orange-700">
+                            <span className="kpi-value tabular-nums mt-1 block text-2xl font-extrabold text-orange-700">
                               {reports.filter(report => report.estado === 'PENDIENTE').length}
                             </span>
                           </div>
-                          <div className="rounded-xl border border-emerald-300 bg-emerald-50/90 p-3">
+                          <div className="rounded-xl border border-l-4 border-emerald-200 border-l-emerald-600 bg-emerald-50/90 p-3.5">
                             <span className="block text-xs font-bold text-slate-700">Tratamientos activos</span>
-                            <span className="mt-1 block text-2xl font-extrabold text-emerald-800">
+                            <span className="kpi-value tabular-nums mt-1 block text-2xl font-extrabold text-emerald-800">
                               {
                                 tratamientos.filter(
                                   item =>
@@ -1042,7 +1065,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                   element={
                     <div className="space-y-4">
                       <section className={cardClass}>
-                        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-300 pb-4">
+                        <header className="card-header flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
                           <div>
                             <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
                               Tablero de seguimiento clínico
@@ -1050,20 +1073,20 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                             <h2 className="mt-1 text-xl font-extrabold text-slate-950">
                               Evolución de mis observaciones
                             </h2>
-                            <p className="mt-1 text-sm font-medium text-slate-700">
+                            <p className="mt-1 text-sm font-medium text-slate-600">
                               Monitoreá las piezas dentales bajo vigilancia, la curva de alivio o dolor y las indicaciones del equipo odontológico.
                             </p>
                           </div>
                           <div className="flex flex-wrap gap-2">
                             <Link
                               to="/mi-odontograma"
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-900 hover:bg-blue-100"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-900 transition-colors hover:bg-blue-100"
                             >
                               <ShieldCheck size={15} /> Ver mapa en odontograma
                             </Link>
                             <Link
                               to="/mis-reportes"
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-blue-700"
                             >
                               Abrir mis reportes
                             </Link>
@@ -1072,39 +1095,39 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
 
                         {/* KPIs de evolución clínica */}
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                          <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5">
+                          <div className="rounded-xl border border-l-4 border-blue-200 border-l-blue-600 bg-blue-50/80 p-3.5">
                             <span className="text-xs font-bold uppercase text-blue-800">Piezas en vigilancia</span>
-                            <strong className="mt-1 block text-2xl font-extrabold text-slate-950">
+                            <strong className="kpi-value tabular-nums mt-1 block text-2xl font-extrabold text-slate-950">
                               {trackedTeethSummary.length}
                             </strong>
-                            <span className="text-xs font-medium text-slate-700">
+                            <span className="text-xs font-medium text-slate-600">
                               Piezas con seguimiento registrado
                             </span>
                           </div>
-                          <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5">
+                          <div className="rounded-xl border border-l-4 border-emerald-200 border-l-emerald-600 bg-emerald-50/80 p-3.5">
                             <span className="text-xs font-bold uppercase text-emerald-800">Controles respondidos</span>
-                            <strong className="mt-1 block text-2xl font-extrabold text-emerald-900">
+                            <strong className="kpi-value tabular-nums mt-1 block text-2xl font-extrabold text-emerald-900">
                               {reports.filter(r => r.estado === 'REVISADO').length} / {reports.length}
                             </strong>
-                            <span className="text-xs font-medium text-slate-700">
+                            <span className="text-xs font-medium text-slate-600">
                               Evaluaciones con devolución clínica
                             </span>
                           </div>
-                          <div className="rounded-xl border border-orange-200 bg-orange-50/80 p-3.5">
+                          <div className="rounded-xl border border-l-4 border-orange-200 border-l-orange-500 bg-orange-50/80 p-3.5">
                             <span className="text-xs font-bold uppercase text-orange-800">Último dolor reportado</span>
-                            <strong className="mt-1 block text-2xl font-extrabold text-orange-800">
+                            <strong className="kpi-value tabular-nums mt-1 block text-2xl font-extrabold text-orange-800">
                               {reports[0] ? `${reports[0].dolor}/10` : '0/10'}
                             </strong>
-                            <span className="text-xs font-medium text-slate-700">
+                            <span className="text-xs font-medium text-slate-600">
                               Escala subjetiva de sensibilidad
                             </span>
                           </div>
-                          <div className="rounded-xl border border-violet-200 bg-violet-50/80 p-3.5">
+                          <div className="rounded-xl border border-l-4 border-violet-200 border-l-violet-600 bg-violet-50/80 p-3.5">
                             <span className="text-xs font-bold uppercase text-violet-800">Planes terapéuticos</span>
-                            <strong className="mt-1 block text-2xl font-extrabold text-violet-950">
+                            <strong className="kpi-value tabular-nums mt-1 block text-2xl font-extrabold text-violet-950">
                               {tratamientos.length}
                             </strong>
-                            <span className="text-xs font-medium text-slate-700">
+                            <span className="text-xs font-medium text-slate-600">
                               Tratamientos vinculados a tu ficha
                             </span>
                           </div>
@@ -1372,7 +1395,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                               id="booking-doctor"
                               value={bookingDoctorId}
                               onChange={e => setBookingDoctorId(e.target.value)}
-                              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-blue-600 focus:outline-none mb-3"
+                              className="mb-3 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
                               required
                             >
                               <option value="">Seleccionar odontólogo...</option>
@@ -1437,7 +1460,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                                 min={new Date().toISOString().slice(0, 10)}
                                 value={bookingFecha}
                                 onChange={e => setBookingFecha(e.target.value)}
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-blue-600 focus:outline-none"
+                                className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
                                 required
                               />
                             </div>
@@ -1453,7 +1476,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                                 placeholder="Ej: Control, limpieza, dolor..."
                                 value={bookingMotivo}
                                 onChange={e => setBookingMotivo(e.target.value)}
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-blue-600 focus:outline-none"
+                                className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
                                 required
                               />
                             </div>
@@ -1560,7 +1583,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                           </div>
                           <span
                             style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                            className="flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-base font-extrabold text-white"
+                            className="tabular-nums flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-base font-extrabold text-white"
                           >
                             {turnoCounts.confirmed}
                           </span>
@@ -1575,7 +1598,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                           </div>
                           <span
                             style={{ backgroundColor: '#f97316', color: '#ffffff' }}
-                            className="flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-base font-extrabold text-white"
+                            className="tabular-nums flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-base font-extrabold text-white"
                           >
                             {turnoCounts.pending}
                           </span>
@@ -1590,7 +1613,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                           </div>
                           <span
                             style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
-                            className="flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-base font-extrabold text-white"
+                            className="tabular-nums flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-base font-extrabold text-white"
                           >
                             {turnoCounts.rejected}
                           </span>
@@ -1933,8 +1956,8 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
 }
 
 const inputClass =
-  'mt-1.5 block min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600'
+  'mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20'
 const primaryClass =
-  'min-h-11 rounded-lg bg-blue-600 px-5 py-2 font-bold text-white hover:bg-blue-700 disabled:opacity-60'
+  'min-h-11 rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60'
 const cardClass =
-  'rounded-2xl border border-slate-300 bg-white/92 p-5 shadow-lg shadow-blue-950/5 backdrop-blur-xl'
+  'card rounded-2xl border border-slate-200 bg-white/92 p-5 sm:p-6 backdrop-blur-xl'

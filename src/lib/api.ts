@@ -18,6 +18,9 @@ export class ApiError extends Error {
 }
 
 function readMessage(payload: unknown, status: number): string {
+  if (status === 502 || status === 503 || status === 504) {
+    return 'El servidor se está iniciando o no respondió a tiempo. Esperá unos segundos y volvé a intentar.'
+  }
   if (typeof payload === 'string' && payload.trim()) return payload
   if (payload && typeof payload === 'object') {
     const data = payload as Record<string, unknown>

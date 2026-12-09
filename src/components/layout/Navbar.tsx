@@ -1,5 +1,5 @@
 import { LogOut, Menu, Moon, Sun } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { roleFromToken } from '../../auth/role'
 import { NotificationCenter } from './NotificationCenter'
@@ -9,19 +9,46 @@ interface NavbarProps {
   onToggleSidebar: () => void
 }
 
-const labels = {
+const roleLabels = {
   ADMINISTRADOR: 'Administración',
   ODONTOLOGO: 'Odontología',
   RECEPCIONISTA: 'Recepción',
   PACIENTE: 'Paciente',
 }
 
+type RouteMeta = { title: string; subtitle: string }
+
+function resolveRouteMeta(pathname: string): RouteMeta {
+  const path = pathname.replace(/\/+$/, '') || '/'
+  if (path === '/') return { title: 'Panel principal', subtitle: 'Resumen operativo del consultorio' }
+  if (path.includes('/odontograma')) return { title: 'Odontograma', subtitle: 'Registro y seguimiento por pieza dental' }
+  if (path.startsWith('/pacientes')) return { title: 'Pacientes', subtitle: 'Fichas y datos de contacto' }
+  if (path.startsWith('/turnos')) return { title: 'Agenda y Turnos', subtitle: 'Horarios, citas y disponibilidad' }
+  if (path.startsWith('/historias-clinicas')) return { title: 'Historias clínicas', subtitle: 'Evoluciones y documentación clínica' }
+  if (path.startsWith('/teletriaje')) return { title: 'Teletriaje', subtitle: 'Priorización y consultas virtuales' }
+  if (path.startsWith('/centro-inteligente')) return { title: 'Centro inteligente', subtitle: 'Indicadores clínicos asistidos' }
+  if (path.startsWith('/dra-ziegler') || path.startsWith('/dr-annie')) {
+    return { title: 'Dra. Ziegler · Diagnóstico IA', subtitle: 'Análisis de imágenes y apoyo clínico' }
+  }
+  if (path.startsWith('/chatbot')) return { title: 'Asistente IA', subtitle: 'Consultas rápidas y base de conocimiento' }
+  if (path.startsWith('/personal')) return { title: 'Personal y Directorio', subtitle: 'Equipo auxiliar y contactos internos' }
+  if (path.startsWith('/odontologos')) return { title: 'Odontólogos', subtitle: 'Plantel profesional y especialidades' }
+  if (path.startsWith('/usuarios')) return { title: 'Gestión de usuarios', subtitle: 'Cuentas, roles y permisos' }
+  if (path.startsWith('/informes')) return { title: 'Informes', subtitle: 'Métricas e indicadores de gestión' }
+  if (path.startsWith('/seguimiento')) return { title: 'Seguimiento dental', subtitle: 'Reportes y evolución de pacientes' }
+  if (path.startsWith('/check-in')) return { title: 'Check-in facial', subtitle: 'Recepción y verificación biométrica' }
+  if (path.startsWith('/mi-cuenta')) return { title: 'Mi cuenta', subtitle: 'Perfil personal y buzón de mensajes' }
+  return { title: 'Panel principal', subtitle: 'Consultorio odontológico' }
+}
+
 export function Navbar({ onToggleSidebar }: NavbarProps) {
   const { session, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const { theme, toggleTheme } = useTheme()
   const role = session?.role || roleFromToken(session?.token || '')
   const initials = (session?.username || 'U').slice(0, 2).toUpperCase()
+  const routeMeta = resolveRouteMeta(location.pathname)
 
   const handleLogout = () => {
     logout()
@@ -29,28 +56,35 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-[#94A3B8] bg-[#E2E8F0]/90 px-4 shadow-xs backdrop-blur-xl lg:px-6">
+    <header className="app-topbar sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 px-4 py-2.5 backdrop-blur-xl lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="rounded-xl p-2 text-[#1E293B] hover:bg-[#DBEAFE] lg:hidden"
+          className="rounded-xl p-2 text-slate-700 transition-colors hover:bg-slate-200/70 hover:text-slate-950 lg:hidden"
           aria-label="Abrir menú"
         >
-          <Menu className="h-6 w-6" />
+          <Menu className="h-5 w-5" />
         </button>
         <div className="min-w-0">
-          <p className="text-[0.72rem] font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
-            NovaDent · {role ? labels[role] : 'Sistema odontológico'}
-          </p>
-          <h1 className="truncate text-lg font-extrabold text-[#0F172A] sm:text-xl">
-            Tu espacio de trabajo
-          </h1>
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-blue-700">
+            <span>NovaDent</span>
+            <span aria-hidden="true" className="text-slate-400">/</span>
+            <span className="truncate">{role ? roleLabels[role] : 'Sistema odontológico'}</span>
+          </div>
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="truncate text-lg font-extrabold text-slate-950 sm:text-xl">
+              {routeMeta.title}
+            </h1>
+            <span className="hidden truncate text-xs font-medium text-slate-500 xl:inline">
+              {routeMeta.subtitle}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Selector de Modo Oscuro (naranja con luna negra) / Modo Claro (celeste con sol amarillo) */}
+      <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* Selector de tema de alto contraste */}
         <button
           type="button"
           onClick={toggleTheme}
@@ -61,23 +95,23 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               ? { backgroundColor: '#38bdf8', color: '#082f49', borderColor: '#0284c7' }
               : { backgroundColor: '#f97316', color: '#09090b', borderColor: '#c2410c' }
           }
-          className={`flex min-h-10 items-center gap-2 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          className={`flex min-h-10 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-xs transition-all hover:brightness-105 ${
             theme === 'dark'
-              ? 'border-sky-500 bg-sky-300 text-slate-950 hover:bg-sky-200 focus-visible:outline-sky-400'
-              : 'border-orange-700 bg-orange-500 text-slate-950 hover:bg-orange-600 focus-visible:outline-orange-600'
+              ? 'border-sky-500 bg-sky-300 text-slate-950 hover:bg-sky-200'
+              : 'border-orange-700 bg-orange-500 text-slate-950 hover:bg-orange-600'
           }`}
         >
           {theme === 'dark' ? (
             <Sun
               aria-hidden="true"
-              size={18}
+              size={16}
               className="text-yellow-300 fill-yellow-400 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
               style={{ color: '#fde047', fill: '#facc15' }}
             />
           ) : (
             <Moon
               aria-hidden="true"
-              size={18}
+              size={16}
               className="text-black fill-black"
               style={{ color: '#000000', fill: '#000000' }}
             />
@@ -91,23 +125,30 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
           to="/mi-cuenta"
           title="Ir a Mi Cuenta y Buzón de Mensajes"
           aria-label="Mi Cuenta y Buzón de Mensajes"
-          className="flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-[#DBEAFE]/85 p-1.5 pr-3 transition hover:bg-[#BFDBFE]"
+          className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white/85 p-1 pr-3 shadow-2xs transition-all hover:border-blue-300 hover:shadow-xs"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1D4ED8] text-sm font-bold text-white">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">
             {initials}
           </span>
-          <span className="hidden max-w-40 truncate text-sm font-bold text-[#0F172A] sm:block">
-            {session?.username}
+          <span className="hidden min-w-0 sm:block">
+            <span className="block max-w-36 truncate text-xs font-bold leading-tight text-slate-900">
+              {session?.username}
+            </span>
+            {role && (
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {roleLabels[role]}
+              </span>
+            )}
           </span>
         </Link>
 
-        {/* Botón Salir siempre en color rojo intenso */}
+        {/* Botón Salir en rojo de alto contraste */}
         <button
           type="button"
           onClick={handleLogout}
           aria-label="Cerrar sesión"
           style={{ backgroundColor: '#dc2626', color: '#ffffff', borderColor: '#b91c1c' }}
-          className="flex min-h-10 items-center gap-2 rounded-xl border border-red-700 bg-red-600 px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+          className="flex min-h-10 items-center gap-2 rounded-xl border border-red-700 bg-red-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-red-700"
         >
           <LogOut aria-hidden="true" className="h-4 w-4 text-white" />
           <span className="hidden sm:inline">Salir</span>

@@ -10,7 +10,7 @@ export const DashboardLayout: React.FC = () => {
   const isChatbotRoute = location.pathname.startsWith('/chatbot')
 
   return (
-    <div className="clinic-backdrop app-container flex min-h-screen relative">
+    <div className="clinic-backdrop app-container relative flex min-h-screen">
       {/* Barra lateral de navegación */}
       <Sidebar
         isOpen={isSidebarOpen}
@@ -18,13 +18,13 @@ export const DashboardLayout: React.FC = () => {
       />
 
       {/* Contenedor vertical derecho */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* Barra superior de navegación */}
-        <Navbar onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)} />
+        <Navbar onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} />
 
         {/* Ventana dinámica donde se inyectan las vistas de cada módulo */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6">
-          <div className="mx-auto w-full max-w-[1800px]">
+        <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[1680px]">
             <Outlet />
           </div>
         </main>

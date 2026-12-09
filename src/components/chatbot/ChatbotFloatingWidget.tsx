@@ -33,46 +33,56 @@ export const ChatbotFloatingWidget: React.FC = () => {
 
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
-      {/* Ventana flotante del Chatbot */}
+      {/* Floating assistant panel */}
       {isOpen && (
-        <div className="mb-4 w-[92vw] sm:w-[420px] max-w-[440px] shadow-2xl rounded-2xl overflow-hidden border border-slate-300 bg-white/95 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-5 duration-200">
-          <div className="bg-slate-900 px-4 py-2 text-white flex items-center justify-between border-b border-slate-800">
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>{labels.header}</span>
+        <div className="mb-3.5 w-[94vw] sm:w-[440px] md:w-[480px] max-w-[480px] overflow-hidden rounded-3xl border border-slate-200/90 bg-white/95 shadow-2xl ring-1 ring-slate-900/5 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-5 duration-200">
+          <div className="flex items-center justify-between border-b border-slate-800/80 bg-gradient-to-r from-slate-900 via-slate-900 to-blue-950 px-4 py-3 text-white">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-500 text-white shadow-xs">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <div className="leading-tight">
+                <p className="text-[13px] font-semibold tracking-tight text-white">{labels.header}</p>
+                <p className="flex items-center gap-1.5 text-[11px] text-slate-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                  NovaDent · En línea
+                </p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800"
+              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
               title="Minimizar asistente"
+              aria-label="Minimizar asistente"
             >
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-          <div className="p-3">
+          <div className="p-3.5">
             <ChatbotPage compact />
           </div>
         </div>
       )}
 
-      {/* Botón flotante disparador */}
+      {/* Floating launcher button */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="group relative flex items-center gap-2.5 px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 font-medium text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/30"
+        className="group relative flex items-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-600 px-4.5 py-3 text-sm font-semibold text-white shadow-lg ring-1 ring-white/20 transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-blue-500/30"
         aria-label={isOpen ? 'Cerrar asistente IA' : 'Abrir asistente IA'}
+        title={isOpen ? 'Cerrar asistente IA' : `Abrir ${labels.button}`}
       >
         {isOpen ? (
           <>
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
             <span>Cerrar Asistente</span>
           </>
         ) : (
           <>
             <div className="relative">
-              <Bot className="w-5 h-5" />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 border-2 border-indigo-600 rounded-full animate-pulse" />
+              <Bot className="h-5 w-5" aria-hidden="true" />
+              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-indigo-600 bg-emerald-400 animate-pulse" />
             </div>
             <span>{labels.button}</span>
           </>

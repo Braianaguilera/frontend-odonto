@@ -70,6 +70,7 @@ export const HistoriasClinicasPage = () => {
   const [search, setSearch] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [viewMode, setViewMode] = useState<'activas' | 'todos' | 'sin-ficha'>('activas')
 
   // Modal Crear / Editar Ficha
   const [showModal, setShowModal] = useState(false)
@@ -123,6 +124,20 @@ export const HistoriasClinicasPage = () => {
     return new Set(historias.map((h) => h.pacienteId))
   }, [historias])
 
+  // Mapa de historias por pacienteId
+  const historiaPorPacienteMap = useMemo(() => {
+    const map = new Map<number, HistoriaClinica>()
+    for (const h of historias) {
+      map.set(h.pacienteId, h)
+    }
+    return map
+  }, [historias])
+
+  // Pacientes sin ficha inicial
+  const pacientesSinFicha = useMemo(() => {
+    return pacientes.filter((p) => !pacientesConFicha.has(p.id))
+  }, [pacientes, pacientesConFicha])
+
   // Historias filtradas por búsqueda
   const filteredHistorias = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('es-AR')
@@ -139,16 +154,41 @@ export const HistoriasClinicasPage = () => {
     })
   }, [historias, pacienteMap, search])
 
-  // Abrir modal de creación
-  const openCreateModal = () => {
+  // Pacientes filtrados por búsqueda (para modos 'todos' y 'sin-ficha')
+  const filteredPacientes = useMemo(() => {
+    const baseList = viewMode === 'sin-ficha' ? pacientesSinFicha : pacientes
+    const query = search.trim().toLocaleLowerCase('es-AR')
+    if (!query) return baseList
+
+    return baseList.filter((p) => {
+      const nombreCompleto = `${p.nombre} ${p.apellido}`.toLocaleLowerCase('es-AR')
+      const dni = p.dni.toLocaleLowerCase('es-AR')
+      const h = historiaPorPacienteMap.get(p.id)
+      const idMatch = h ? String(h.id).includes(query) : false
+      const obsMatch = h ? (h.observaciones || '').toLocaleLowerCase('es-AR').includes(query) : false
+
+      return nombreCompleto.includes(query) || dni.includes(query) || idMatch || obsMatch
+    })
+  }, [viewMode, pacientes, pacientesSinFicha, historiaPorPacienteMap, search])
+
+  // Abrir modal de creación (opcionalmente con un paciente preseleccionado)
+  const openCreateModalForPaciente = (pacienteId?: number) => {
     setEditingHistoria(null)
-    // Seleccionar automáticamente el primer paciente que no tenga ficha
-    const primerDisponible = pacientes.find((p) => !pacientesConFicha.has(p.id))
-    setFormPacienteId(primerDisponible ? String(primerDisponible.id) : '')
+    if (pacienteId) {
+      setFormPacienteId(String(pacienteId))
+    } else {
+      const primerDisponible = pacientes.find((p) => !pacientesConFicha.has(p.id))
+      setFormPacienteId(primerDisponible ? String(primerDisponible.id) : '')
+    }
     setFormFechaApertura(new Date().toISOString().slice(0, 10))
     setFormObservaciones('')
     setModalError('')
     setShowModal(true)
+  }
+
+  // Abrir modal de creación
+  const openCreateModal = () => {
+    openCreateModalForPaciente()
   }
 
   // Abrir modal de edición
@@ -308,9 +348,18 @@ export const HistoriasClinicasPage = () => {
         </div>
       )}
 
-      {/* Tarjetas de Resumen */}
+      {/* Tarjetas de Resumen Interactivas */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setViewMode('activas')}
+          aria-pressed={viewMode === 'activas'}
+          className={`text-left bg-white rounded-2xl border p-4 shadow-xs transition-all cursor-pointer ${
+            viewMode === 'activas'
+              ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/10'
+              : 'border-slate-200 hover:border-amber-300'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-500">Fichas Clínicas Activas</p>
@@ -320,9 +369,18 @@ export const HistoriasClinicasPage = () => {
               <ClipboardList className="w-5 h-5" />
             </div>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setViewMode('todos')}
+          aria-pressed={viewMode === 'todos'}
+          className={`text-left bg-white rounded-2xl border p-4 shadow-xs transition-all cursor-pointer ${
+            viewMode === 'todos'
+              ? 'border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/10'
+              : 'border-slate-200 hover:border-blue-300'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-500">Pacientes Registrados</p>
@@ -332,9 +390,18 @@ export const HistoriasClinicasPage = () => {
               <Users className="w-5 h-5" />
             </div>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setViewMode('sin-ficha')}
+          aria-pressed={viewMode === 'sin-ficha'}
+          className={`text-left bg-white rounded-2xl border p-4 shadow-xs transition-all cursor-pointer ${
+            viewMode === 'sin-ficha'
+              ? 'border-violet-500 ring-2 ring-violet-500/20 bg-violet-50/10'
+              : 'border-slate-200 hover:border-violet-300'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-500">Sin Ficha Inicial</p>
@@ -346,7 +413,7 @@ export const HistoriasClinicasPage = () => {
               <User className="w-5 h-5" />
             </div>
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Barra de Búsqueda */}
@@ -361,100 +428,241 @@ export const HistoriasClinicasPage = () => {
         />
       </div>
 
-      {/* Listado de Historias Clínicas */}
+      {/* Listado de Historias Clínicas / Pacientes según modo */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
           Cargando historias clínicas...
         </div>
-      ) : filteredHistorias.length === 0 ? (
+      ) : viewMode === 'activas' ? (
+        filteredHistorias.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+            <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <ClipboardList className="w-8 h-8" />
+            </div>
+            <h3 className="text-lg font-semibold text-slate-700">
+              {search ? 'No se encontraron historias clínicas' : 'No hay fichas clínicas registradas aún'}
+            </h3>
+            <p className="text-sm text-slate-500 max-w-md mx-auto mt-2">
+              {search
+                ? 'Intentá buscar con otros términos o limpiá el filtro de búsqueda.'
+                : 'Comenzá agregando la primera ficha odontológica para asociar antecedentes y diagnósticos.'}
+            </p>
+            {!search && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="mt-4 inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-medium px-4 py-2 rounded-xl text-sm transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Crear primera ficha
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredHistorias.map((historia) => {
+              const paciente = pacienteMap.get(historia.pacienteId)
+              return (
+                <div
+                  key={historia.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:border-amber-300 hover:shadow-sm transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg">
+                        Ficha #{historia.id}
+                      </span>
+                      <span className="text-xs text-slate-400 flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5" />
+                        {formatDate(historia.fechaApertura)}
+                      </span>
+                    </div>
+
+                    <h3 className="text-base font-bold text-slate-800">
+                      {paciente ? `${paciente.nombre} ${paciente.apellido}` : `Paciente #${historia.pacienteId}`}
+                    </h3>
+                    {paciente && (
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        DNI: <span className="font-semibold text-slate-700">{paciente.dni}</span>
+                        {paciente.telefono ? ` · Tel: ${paciente.telefono}` : ''}
+                      </p>
+                    )}
+
+                    <div className="mt-3 pt-3 border-t border-slate-100">
+                      <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                        Antecedentes / Observaciones
+                      </p>
+                      <p className="text-xs text-slate-600 line-clamp-3 italic">
+                        {historia.observaciones || 'Sin observaciones registradas.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void openDetalleModal(historia)}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg transition-colors"
+                        title="Ver evoluciones y diagnósticos"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Evoluciones
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(historia)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+                        title="Editar ficha"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <Link
+                      to={`/pacientes/${historia.pacienteId}/odontograma`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800"
+                      title="Ver odontograma del paciente"
+                    >
+                      <Stethoscope className="w-3.5 h-3.5" />
+                      Odontograma
+                    </Link>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )
+      ) : filteredPacientes.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
-          <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <ClipboardList className="w-8 h-8" />
+          <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <CheckCircle2 className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-semibold text-slate-700">
-            {search ? 'No se encontraron historias clínicas' : 'No hay fichas clínicas registradas aún'}
+            {viewMode === 'sin-ficha' && !search
+              ? 'Todos los pacientes registrados cuentan con su ficha clínica activa (relación 1 a 1).'
+              : 'No se encontraron pacientes'}
           </h3>
           <p className="text-sm text-slate-500 max-w-md mx-auto mt-2">
-            {search
-              ? 'Intentá buscar con otros términos o limpiá el filtro de búsqueda.'
-              : 'Comenzá agregando la primera ficha odontológica para asociar antecedentes y diagnósticos.'}
+            {viewMode === 'sin-ficha' && !search
+              ? 'Cada paciente registrado tiene asociada su historia clínica obligatoria.'
+              : 'Intentá buscar con otros términos o limpiá el filtro de búsqueda.'}
           </p>
-          {!search && (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="mt-4 inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-medium px-4 py-2 rounded-xl text-sm transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Crear primera ficha
-            </button>
-          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredHistorias.map((historia) => {
-            const paciente = pacienteMap.get(historia.pacienteId)
-            return (
-              <div
-                key={historia.id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:border-amber-300 hover:shadow-sm transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg">
-                      Ficha #{historia.id}
-                    </span>
-                    <span className="text-xs text-slate-400 flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {formatDate(historia.fechaApertura)}
-                    </span>
-                  </div>
+          {filteredPacientes.map((paciente) => {
+            const historia = historiaPorPacienteMap.get(paciente.id)
+            if (historia) {
+              return (
+                <div
+                  key={`pac-${paciente.id}-hist-${historia.id}`}
+                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:border-amber-300 hover:shadow-sm transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg">
+                        Ficha #{historia.id}
+                      </span>
+                      <span className="text-xs text-slate-400 flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5" />
+                        {formatDate(historia.fechaApertura)}
+                      </span>
+                    </div>
 
-                  <h3 className="text-base font-bold text-slate-800">
-                    {paciente ? `${paciente.nombre} ${paciente.apellido}` : `Paciente #${historia.pacienteId}`}
-                  </h3>
-                  {paciente && (
+                    <h3 className="text-base font-bold text-slate-800">
+                      {paciente.nombre} {paciente.apellido}
+                    </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
                       DNI: <span className="font-semibold text-slate-700">{paciente.dni}</span>
                       {paciente.telefono ? ` · Tel: ${paciente.telefono}` : ''}
                     </p>
-                  )}
+
+                    <div className="mt-3 pt-3 border-t border-slate-100">
+                      <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                        Antecedentes / Observaciones
+                      </p>
+                      <p className="text-xs text-slate-600 line-clamp-3 italic">
+                        {historia.observaciones || 'Sin observaciones registradas.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void openDetalleModal(historia)}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg transition-colors"
+                        title="Ver evoluciones y diagnósticos"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Evoluciones
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(historia)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+                        title="Editar ficha"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <Link
+                      to={`/pacientes/${paciente.id}/odontograma`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800"
+                      title="Ver odontograma del paciente"
+                    >
+                      <Stethoscope className="w-3.5 h-3.5" />
+                      Odontograma
+                    </Link>
+                  </div>
+                </div>
+              )
+            }
+
+            return (
+              <div
+                key={`pac-${paciente.id}-sin-ficha`}
+                className="bg-white rounded-2xl border border-violet-200 p-5 shadow-xs hover:border-violet-300 hover:shadow-sm transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold bg-violet-100 text-violet-800 px-2.5 py-1 rounded-lg">
+                      Sin Ficha Inicial
+                    </span>
+                  </div>
+
+                  <h3 className="text-base font-bold text-slate-800">
+                    {paciente.nombre} {paciente.apellido}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    DNI: <span className="font-semibold text-slate-700">{paciente.dni}</span>
+                    {paciente.telefono ? ` · Tel: ${paciente.telefono}` : ''}
+                  </p>
 
                   <div className="mt-3 pt-3 border-t border-slate-100">
-                    <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
-                      Antecedentes / Observaciones
-                    </p>
-                    <p className="text-xs text-slate-600 line-clamp-3 italic">
-                      {historia.observaciones || 'Sin observaciones registradas.'}
+                    <p className="text-xs text-slate-500 italic">
+                      Paciente pendiente de apertura de historia clínica inicial.
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void openDetalleModal(historia)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg transition-colors"
-                      title="Ver evoluciones y diagnósticos"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      Evoluciones
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(historia)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-                      title="Editar ficha"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openCreateModalForPaciente(paciente.id)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Abrir Ficha Inicial
+                  </button>
 
                   <Link
-                    to="/odontograma"
+                    to={`/pacientes/${paciente.id}/odontograma`}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800"
-                    title="Ver odontograma general"
+                    title="Ver odontograma del paciente"
                   >
                     <Stethoscope className="w-3.5 h-3.5" />
                     Odontograma
