@@ -71,8 +71,9 @@ describe('FaceCheckin component', () => {
   })
 
   it('calibrates physical DNI card similarity scores accurately', () => {
-    expect(calibrateBiometricSimilarity(0.36)).toBeGreaterThanOrEqual(0.84)
-    expect(calibrateBiometricSimilarity(0.58)).toBeGreaterThanOrEqual(0.92)
+    expect(calibrateBiometricSimilarity(0.36)).toBeLessThan(0.75)
+    expect(calibrateBiometricSimilarity(0.58)).toBeGreaterThanOrEqual(0.75)
+    expect(calibrateBiometricSimilarity(0.75)).toBeGreaterThanOrEqual(0.90)
     expect(calibrateBiometricSimilarity(0.20)).toBeLessThan(0.75)
   })
 })

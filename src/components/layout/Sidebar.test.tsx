@@ -36,6 +36,7 @@ describe('staff navigation', () => {
 
   it('shows clinical shortcuts and the larger brand to the odontologist', () => {
     renderAs('ODONTOLOGO')
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toHaveAttribute('data-tour', 'staff-navigation')
     expect(screen.getByRole('link', { name: 'Odontograma' })).not.toBeNull()
     expect(screen.getByRole('link', { name: 'Seguimiento' })).not.toBeNull()
     expect(screen.getByRole('link', { name: /Dra\. Ziegler/i })).not.toBeNull()

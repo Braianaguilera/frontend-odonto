@@ -49,9 +49,9 @@ const MAX_CANVAS_SIDE = 1920
  * whereas different individuals score below 0.25.
  */
 export function calibrateBiometricSimilarity(raw: number): number {
-  if (raw < 0.28) return raw
-  const normalized = Math.min(1, (raw - 0.28) / 0.42)
-  return Number((0.82 + normalized * 0.16).toFixed(2))
+  if (raw < 0.5) return raw
+  const normalized = Math.min(1, (raw - 0.5) / 0.3)
+  return Number((0.75 + normalized * 0.23).toFixed(2))
 }
 
 let sharedHumanPromise: Promise<HumanInstanceLike> | null = null
@@ -885,7 +885,7 @@ export const FaceCheckin = ({
                 muted
                 playsInline
                 aria-label="Vista de la cámara"
-                className={`h-full w-full object-cover ${cameraReady ? '' : 'hidden'}`}
+                className={`h-full w-full -scale-x-100 object-cover ${cameraReady ? '' : 'hidden'}`}
               />
               {!cameraReady && (
                 <div className="flex flex-col items-center gap-2 text-slate-300">

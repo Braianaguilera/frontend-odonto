@@ -1,4 +1,4 @@
-import { LogOut, Menu, Moon, Sun } from 'lucide-react'
+import { LogOut, Menu, MoonStar, Sun } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { roleFromToken } from '../../auth/role'
@@ -84,37 +84,22 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-2.5">
-        {/* Selector de tema de alto contraste */}
+        {/* Selector de tema */}
         <button
           type="button"
           onClick={toggleTheme}
-          aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
+          aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          style={
+          className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-xs transition-all ${
             theme === 'dark'
-              ? { backgroundColor: '#38bdf8', color: '#082f49', borderColor: '#0284c7' }
-              : { backgroundColor: '#f97316', color: '#09090b', borderColor: '#c2410c' }
-          }
-          className={`flex min-h-10 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-xs transition-all hover:brightness-105 ${
-            theme === 'dark'
-              ? 'border-sky-500 bg-sky-300 text-slate-950 hover:bg-sky-200'
-              : 'border-orange-700 bg-orange-500 text-slate-950 hover:bg-orange-600'
+              ? 'border-slate-700 bg-slate-900 text-white hover:bg-slate-800'
+              : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
           }`}
         >
           {theme === 'dark' ? (
-            <Sun
-              aria-hidden="true"
-              size={16}
-              className="text-yellow-300 fill-yellow-400 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
-              style={{ color: '#fde047', fill: '#facc15' }}
-            />
+            <Sun aria-hidden="true" className="h-4 w-4 text-amber-300" />
           ) : (
-            <Moon
-              aria-hidden="true"
-              size={16}
-              className="text-black fill-black"
-              style={{ color: '#000000', fill: '#000000' }}
-            />
+            <MoonStar aria-hidden="true" className="h-4 w-4 text-slate-800" />
           )}
           <span className="hidden md:inline">{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
         </button>

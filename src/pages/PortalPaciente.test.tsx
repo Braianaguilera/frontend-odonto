@@ -25,6 +25,7 @@ describe('PortalPaciente', () => {
     renderPortal()
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).not.toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Navegación del paciente' })).toHaveAttribute('data-tour', 'patient-navigation')
     expect(screen.getByRole('main').style.backgroundImage).toContain('/images/novadent-consultorio.png')
     fireEvent.click(screen.getByRole('link', { name: 'Mis turnos' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Tus turnos' })).not.toBeNull()
@@ -154,14 +155,14 @@ describe('PortalPaciente', () => {
     const logoutBtn = await screen.findByRole('button', { name: /Cerrar sesión/i })
     expect(logoutBtn.className).toContain('bg-red-600')
 
-    const toggle = await screen.findByRole('button', { name: 'Activar modo oscuro' })
-    expect(toggle.className).toContain('bg-orange-500')
+    const toggle = await screen.findByRole('button', { name: 'Cambiar a modo oscuro' })
+    expect(toggle.className).toContain('bg-white')
     fireEvent.click(toggle)
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('novadent-theme')).toBe('dark')
 
-    const lightToggle = screen.getByRole('button', { name: 'Activar modo claro' })
-    expect(lightToggle.className).toContain('bg-sky-300')
+    const lightToggle = screen.getByRole('button', { name: 'Cambiar a modo claro' })
+    expect(lightToggle.className).toContain('bg-slate-900')
   })
 
   it('color-codes appointments in green (CONFIRMADO), orange (EN_ESPERA/PROGRAMADO), and red (RECHAZADO/CANCELADO)', async () => {

@@ -103,7 +103,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
 
-        <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3.5 py-4">
+        <nav aria-label="Navegación principal" data-tour="staff-navigation" className="flex-1 overflow-y-auto px-3.5 py-4">
           <div className="space-y-5">
             {groupedSections.map(section => (
               <div key={section.key}>
@@ -116,6 +116,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                       key={to}
                       to={to}
                       end={to === '/' || to === '/informes'}
+                      data-tour={`nav-${to.replace(/^\//, '') || 'inicio'}`}
                       onClick={() => {
                         if (window.innerWidth < 1024) onClose()
                       }}

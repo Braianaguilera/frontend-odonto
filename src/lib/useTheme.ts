@@ -7,10 +7,6 @@ export function useTheme() {
     try {
       const stored = localStorage.getItem('novadent-theme')
       if (stored === 'dark' || stored === 'light') return stored
-      // Fallback a preferencia del sistema operativo si no está definido
-      if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-        return 'dark'
-      }
       return 'light'
     } catch {
       return 'light'

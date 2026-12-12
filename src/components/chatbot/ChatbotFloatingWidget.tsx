@@ -68,6 +68,7 @@ export const ChatbotFloatingWidget: React.FC = () => {
       {/* Floating launcher button */}
       <button
         type="button"
+        data-tour="chatbot-widget"
         onClick={() => setIsOpen(!isOpen)}
         className="group relative flex items-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-600 px-4.5 py-3 text-sm font-semibold text-white shadow-lg ring-1 ring-white/20 transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-blue-500/30"
         aria-label={isOpen ? 'Cerrar asistente IA' : 'Abrir asistente IA'}

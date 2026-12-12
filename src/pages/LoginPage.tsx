@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarCheck, ClipboardList, Eye, EyeOff, LoaderCircle, ShieldCheck } from 'lucide-react'
+import { CalendarCheck, ClipboardList, Eye, EyeOff, LoaderCircle, MoonStar, ShieldCheck, Sun } from 'lucide-react'
 import { ApiError, apiRequest } from '../lib/api'
 import { useAuth } from '../auth/useAuth'
+import { useTheme } from '../lib/useTheme'
 import { NovadentBrand } from '../components/brand/NovadentBrand'
 
 type AccessMode = 'login' | 'register' | 'forgot' | 'reset' | 'reset-success'
@@ -128,8 +129,28 @@ export function LoginPage() {
             ? 'Contraseña actualizada'
             : 'Ingresar a Novadent'
 
+  const { theme, toggleTheme } = useTheme()
+
   return (
     <main className="relative isolate flex min-h-dvh items-center justify-center bg-slate-950 px-4 py-8 sm:px-8 lg:px-12 xl:px-20">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        className={`fixed right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur-md transition ${
+          theme === 'dark'
+            ? 'border-white/20 bg-slate-900/80 text-white hover:bg-slate-800/90'
+            : 'border-slate-300 bg-white/95 text-slate-800 hover:bg-slate-100'
+        }`}
+      >
+        {theme === 'dark' ? (
+          <Sun className="h-4 w-4 text-amber-300" />
+        ) : (
+          <MoonStar className="h-4 w-4 text-slate-800" />
+        )}
+        <span>{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
+      </button>
       <img
         src="/images/novadent-consultorio.png"
         alt=""

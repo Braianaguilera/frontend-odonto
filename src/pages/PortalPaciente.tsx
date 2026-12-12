@@ -14,7 +14,7 @@ import {
   LogOut,
   Menu,
   MessageCircle,
-  Moon,
+  MoonStar,
   ShieldCheck,
   Stethoscope,
   Sun,
@@ -26,6 +26,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-route
 import { ApiError, apiRequest } from '../lib/api'
 import { NovadentBrand } from '../components/brand/NovadentBrand'
 import { ChatbotFloatingWidget } from '../components/chatbot/ChatbotFloatingWidget'
+import { RoleAwareTour, type TourStep } from '../components/onboarding/RoleAwareTour'
 import { FaceCheckin } from '../components/FaceCheckin'
 import { ChatbotPage } from './ChatbotPage'
 import { MiOdontograma } from './MiOdontograma'
@@ -82,6 +83,44 @@ type TurnoSlot = {
   etiquetaFecha: string
   etiquetaHora: string
 }
+
+const PATIENT_TOUR_STEPS: TourStep[] = [
+  {
+    id: 'patient-navigation',
+    target: '[data-tour="patient-navigation"]',
+    title: 'Encontrá todo desde acá',
+    description: 'Usá este menú para consultar tus turnos, reportar síntomas y revisar tu información.',
+    roles: ['PACIENTE'],
+  },
+  {
+    id: 'patient-nav-mis-turnos',
+    target: '[data-tour="patient-nav-mis-turnos"]',
+    title: 'Sacá o revisá tus turnos',
+    description: 'Elegí profesional, fecha y horario disponible para reservar tu próxima consulta.',
+    roles: ['PACIENTE'],
+  },
+  {
+    id: 'patient-nav-mi-odontograma',
+    target: '[data-tour="patient-nav-mi-odontograma"]',
+    title: 'Tu odontograma',
+    description: 'Visualizá tu ficha dental actualizada por el odontólogo.',
+    roles: ['PACIENTE'],
+  },
+  {
+    id: 'patient-nav-mis-datos',
+    target: '[data-tour="patient-nav-mis-datos"]',
+    title: 'Tus datos y obra social',
+    description: 'Mantené al día tu información de contacto y tu cobertura médica.',
+    roles: ['PACIENTE'],
+  },
+  {
+    id: 'chatbot-widget',
+    target: '[data-tour="chatbot-widget"]',
+    title: 'Asistente IA',
+    description: 'Preguntame por turnos, obras sociales o cualquier duda sobre tu atención.',
+    roles: ['PACIENTE'],
+  },
+]
 
 type TratamientoPropio = {
   id: number
@@ -635,6 +674,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
           </div>
           <nav
             aria-label="Navegación del paciente"
+            data-tour="patient-navigation"
             className={`mt-4 border-t border-slate-200 pt-3.5 lg:mt-5 lg:flex lg:flex-1 lg:flex-col lg:gap-0.5 lg:overflow-y-auto lg:pt-4 ${
               mobileNavOpen
                 ? 'grid grid-cols-2 gap-1.5 sm:grid-cols-3'
@@ -646,6 +686,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
                 key={to}
                 to={to}
                 end={to === '/'}
+                data-tour={`patient-nav-${to.replace(/^\//, '') || 'inicio'}`}
                 onClick={() => setMobileNavOpen(false)}
                 className={({ isActive }) =>
                   `sidebar-item flex min-h-10 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm transition-all ${
@@ -692,38 +733,23 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
               <p className="mt-0.5 text-sm font-medium text-slate-600">{page.subtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Botón de Tema: Modo oscuro (Naranja con Luna negra) / Modo claro (Celeste con Sol amarillo) */}
+              {/* Botón de Tema */}
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
-                style={
+                aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-xs transition-all ${
                   theme === 'dark'
-                    ? { backgroundColor: '#38bdf8', color: '#082f49', borderColor: '#0284c7' }
-                    : { backgroundColor: '#f97316', color: '#09090b', borderColor: '#c2410c' }
-                }
-                className={`flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold shadow-xs transition-all hover:brightness-105 ${
-                  theme === 'dark'
-                    ? 'border-sky-500 bg-sky-300 text-slate-950 hover:bg-sky-200'
-                    : 'border-orange-700 bg-orange-500 text-slate-950 hover:bg-orange-600'
+                    ? 'border-slate-700 bg-slate-900 text-white hover:bg-slate-800'
+                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
                 }`}
               >
                 {theme === 'dark' ? (
-                  <Sun
-                    aria-hidden="true"
-                    size={16}
-                    className="text-yellow-300 fill-yellow-400 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
-                    style={{ color: '#fde047', fill: '#facc15' }}
-                  />
+                  <Sun aria-hidden="true" className="h-4 w-4 text-amber-300" />
                 ) : (
-                  <Moon
-                    aria-hidden="true"
-                    size={16}
-                    className="text-black fill-black"
-                    style={{ color: '#000000', fill: '#000000' }}
-                  />
+                  <MoonStar aria-hidden="true" className="h-4 w-4 text-slate-800" />
                 )}
-                {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+                <span>{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
               </button>
 
               {/* Botón Cerrar sesión siempre en Rojo intenso */}
@@ -1951,6 +1977,7 @@ export function PortalPaciente({ token, onLogout }: { token: string; onLogout: (
         </div>
       </div>
       {location.pathname !== '/chatbot' && <ChatbotFloatingWidget />}
+      <RoleAwareTour role="PACIENTE" version="onboarding-v1" steps={PATIENT_TOUR_STEPS} />
     </main>
   )
 }
